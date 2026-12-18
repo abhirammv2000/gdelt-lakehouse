@@ -1,0 +1,24 @@
+/// GDELT's four quad classes. Labels follow the QuadClass field on each event record.
+table 'Quad Class'
+
+	column quad_class
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: quad_class
+
+	column 'Quad Class'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: quad_class_name
+		sortByColumn: quad_class
+
+	partition 'Quad Class' = m
+		mode: import
+		source =
+				#table(
+				    type table [quad_class = Int64.Type, quad_class_name = text],
+				    {{1, "Verbal Cooperation"}, {2, "Material Cooperation"}, {3, "Verbal Conflict"}, {4, "Material Conflict"}}
+				)
+

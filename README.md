@@ -36,6 +36,19 @@ From actual runs on a laptop and on both clouds. Details are in [docs/RESULTS.md
 
 Airflow only ran locally. MWAA and Databricks Workflows were not tried, and on AWS Spark was a local process pointed at S3. Cloud resources were created with Terraform and torn down after each run.
 
+## Power BI
+
+`powerbi/` is a Power BI project on the gold star schema, saved as text: the semantic model in TMDL and the report in PBIR. A change to a measure or a visual shows up in a pull request like any other code.
+
+![Power BI report on the gold star schema](docs/images/powerbi_overview.png)
+
+- **Model:** an `Events` fact with Date, Actor, Location, Event Type and Quad Class dimensions, and 10 DAX measures (events, conflict share, Goldstein score, tone, mentions per event and more). Actor 1 is the active relationship to Actor and Actor 2 is inactive. `Events as Target` switches to it with `USERELATIONSHIP`, so one Actor table answers both "who acted" and "who was targeted".
+- **Data:** `scripts/export_powerbi_data.py` writes the gold tables from a local build to Parquet in `powerbi/sample-data/` (10,562 events, 235 KB). The `DataFolder` parameter reads those files from this repository on GitHub, so the report opens without the Docker stack. Point it at a local folder to load a fresh export.
+- **Checked:** I refreshed the model in Power BI Desktop and queried it through its local Analysis Services port. Every measure matched the same query in DuckDB: 10,562 events, 2,885 conflict events, 54,391 mentions and an average tone of -2.25. `tests/test_powerbi_project.py` fails CI if a visual uses a field the model doesn't have, a model column is missing from its Parquet file, or the data source points at a local disk.
+- **Quad class labels** come from the QuadClass field on each GDELT event. The `cameo_event_root` seed disagrees with that field for event roots 05, 09, 15 and 16, so the report doesn't use the seed's labels.
+
+To open it, load `powerbi/GDELT.pbip` in Power BI Desktop and click Refresh.
+
 ## Quickstart
 
 ```bash
@@ -65,6 +78,7 @@ src/gdelt_pipeline/   config, schema, ingestion CLI
 spark/                bronze-to-silver job and its tests
 dbt/                  gold star schema: models, seeds, snapshots, tests
 airflow/dags/         incremental, backfill and maintenance DAGs
+powerbi/              Power BI semantic model (TMDL), report (PBIR) and sample data
 terraform/            aws/ and azure/ infrastructure
 docker/               custom Airflow and Spark images
 .github/workflows/    CI: ruff, mypy, pytest, terraform validate for both clouds

@@ -1,0 +1,40 @@
+/// Actors from gold dim_actor, current rows of the SCD2 snapshot. Filters Actor 1 by default.
+table Actor
+
+	column actor_key
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: actor_key
+
+	column 'Actor Code'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: actor_code
+
+	column Actor
+		dataType: string
+		summarizeBy: none
+		sourceColumn: actor_name
+
+	/// ISO 3166 alpha-3 code from GDELT.
+	column 'Actor Country'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: country_code
+
+	/// CAMEO actor type, for example GOV, MIL, BUS.
+	column 'Actor Type'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: type_code
+
+	partition Actor = m
+		mode: import
+		source =
+				let
+				    Source = if Text.StartsWith(DataFolder, "http") then Web.Contents(DataFolder, [RelativePath = "dim_actor.parquet"]) else File.Contents(DataFolder & "dim_actor.parquet"),
+				    Data = Parquet.Document(Binary.Buffer(Source))
+				in
+				    Data
+

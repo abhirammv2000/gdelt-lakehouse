@@ -1,0 +1,6 @@
+/// Where the Parquet files live. The default reads them from the repo on GitHub.
+/// To load a fresh export from scripts/export_powerbi_data.py, set it to a local folder ending in a backslash.
+expression DataFolder = "https://raw.githubusercontent.com/abhirammv2000/gdelt-lakehouse/main/powerbi/sample-data/" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+
+	annotation PBI_ResultType = Text
+
