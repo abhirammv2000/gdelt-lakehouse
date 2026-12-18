@@ -1,0 +1,25 @@
+relationship events_date
+	fromColumn: Events.date_key
+	toColumn: Date.date_key
+
+relationship events_actor1
+	fromColumn: Events.actor1_key
+	toColumn: Actor.actor_key
+
+relationship events_actor2
+	isActive: false
+	fromColumn: Events.actor2_key
+	toColumn: Actor.actor_key
+
+relationship events_location
+	fromColumn: Events.action_geo_key
+	toColumn: Location.geo_key
+
+relationship events_event_type
+	fromColumn: Events.cameo_key
+	toColumn: 'Event Type'.cameo_key
+
+relationship events_quad_class
+	fromColumn: Events.quad_class
+	toColumn: 'Quad Class'.quad_class
+

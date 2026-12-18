@@ -1,0 +1,47 @@
+/// Where the action happened, from gold dim_geography.
+table Location
+
+	column geo_key
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: geo_key
+
+	column Location
+		dataType: string
+		summarizeBy: none
+		sourceColumn: geo_fullname
+		dataCategory: Place
+
+	column 'Location Type'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: geo_type_name
+
+	/// FIPS 10-4 country code, as GDELT publishes it.
+	column 'Country (FIPS)'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: country_code
+
+	column Latitude
+		dataType: double
+		summarizeBy: none
+		sourceColumn: latitude
+		dataCategory: Latitude
+
+	column Longitude
+		dataType: double
+		summarizeBy: none
+		sourceColumn: longitude
+		dataCategory: Longitude
+
+	partition Location = m
+		mode: import
+		source =
+				let
+				    Source = if Text.StartsWith(DataFolder, "http") then Web.Contents(DataFolder, [RelativePath = "dim_geography.parquet"]) else File.Contents(DataFolder & "dim_geography.parquet"),
+				    Data = Parquet.Document(Binary.Buffer(Source))
+				in
+				    Data
+

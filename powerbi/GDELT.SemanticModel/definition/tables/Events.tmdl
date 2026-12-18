@@ -1,0 +1,145 @@
+/// One row per GDELT event, from gold fact_events.
+table Events
+
+	/// Number of events in the current filter.
+	measure Events = COUNTROWS ( Events )
+		formatString: #,##0
+
+	/// Events in GDELT quad class 3 or 4, verbal or material conflict.
+	measure 'Conflict Events' = CALCULATE ( [Events], KEEPFILTERS ( Events[quad_class] IN { 3, 4 } ) )
+		formatString: #,##0
+
+	/// Share of events that are conflict.
+	measure 'Conflict Share' = DIVIDE ( [Conflict Events], [Events] )
+		formatString: 0.0%
+
+	/// Events in GDELT quad class 4: coercion, assault, fighting, mass violence.
+	measure 'Material Conflict Events' = CALCULATE ( [Events], KEEPFILTERS ( Events[quad_class] = 4 ) )
+		formatString: #,##0
+
+	/// Mean Goldstein score, from -10 (most destabilizing) to +10 (most stabilizing).
+	measure 'Avg Goldstein' = AVERAGE ( Events[goldstein_scale] )
+		formatString: 0.00
+
+	/// Mean tone of the articles that mention the events. Below zero is negative coverage.
+	measure 'Avg Tone' = AVERAGE ( Events[avg_tone] )
+		formatString: 0.00
+
+	/// Total mentions across all source documents.
+	measure Mentions = SUM ( Events[num_mentions] )
+		formatString: #,##0
+
+	/// Total source articles.
+	measure Articles = SUM ( Events[num_articles] )
+		formatString: #,##0
+
+	/// Average mentions per event, a rough measure of how widely an event was covered.
+	measure 'Mentions per Event' = DIVIDE ( [Mentions], [Events] )
+		formatString: 0.0
+
+	/// Events where the actor in the current filter is Actor 2, the target. Uses the inactive relationship.
+	measure 'Events as Target' = CALCULATE ( [Events], USERELATIONSHIP ( Events[actor2_key], Actor[actor_key] ) )
+		formatString: #,##0
+
+	/// GDELT GlobalEventID.
+	column event_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: event_key
+
+	column date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: date_key
+
+	column actor1_key
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: actor1_key
+
+	column actor2_key
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: actor2_key
+
+	column action_geo_key
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: action_geo_key
+
+	column cameo_key
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: cameo_key
+
+	column quad_class
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: quad_class
+
+	column is_root_event
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: is_root_event
+
+	column goldstein_scale
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: goldstein_scale
+
+	column num_mentions
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: num_mentions
+
+	column num_sources
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: num_sources
+
+	column num_articles
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: num_articles
+
+	column avg_tone
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: avg_tone
+
+	/// When GDELT published the 15-minute batch that carried the event.
+	column 'Date Added (UTC)'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		summarizeBy: none
+		sourceColumn: date_added_utc
+
+	partition Events = m
+		mode: import
+		source =
+				let
+				    Source = if Text.StartsWith(DataFolder, "http") then Web.Contents(DataFolder, [RelativePath = "fact_events.parquet"]) else File.Contents(DataFolder & "fact_events.parquet"),
+				    Data = Parquet.Document(Binary.Buffer(Source))
+				in
+				    Data
+

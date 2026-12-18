@@ -1,0 +1,34 @@
+/// CAMEO event codes from gold dim_cameo_event.
+table 'Event Type'
+
+	column cameo_key
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: cameo_key
+
+	column 'Event Code'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: event_code
+
+	column 'Root Code'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: event_root_code
+
+	column 'Event Type'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: root_description
+		sortByColumn: 'Root Code'
+
+	partition 'Event Type' = m
+		mode: import
+		source =
+				let
+				    Source = if Text.StartsWith(DataFolder, "http") then Web.Contents(DataFolder, [RelativePath = "dim_cameo_event.parquet"]) else File.Contents(DataFolder & "dim_cameo_event.parquet"),
+				    Data = Parquet.Document(Binary.Buffer(Source))
+				in
+				    Data
+
