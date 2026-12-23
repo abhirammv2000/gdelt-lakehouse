@@ -12,7 +12,7 @@ A bronze, silver and gold layout:
 
 - **Ingest (Python):** poll the feed, check the MD5, land the raw zips in bronze, and checkpoint so re-runs are safe.
 - **Bronze to silver (PySpark):** parse the 61 columns, clean, dedupe, and MERGE into silver. Rows that don't match the 61-field contract go to a rejects table instead of being forced in. Iceberg on the Glue and REST catalogs, Delta on Unity Catalog.
-- **Silver to gold (dbt):** a star schema (`fact_events` plus date, actor, geography and event-type dimensions) with 19 dbt tests, plus a source freshness check. The same models run on DuckDB, BigQuery, Athena and Databricks SQL.
+- **Silver to gold (dbt):** a star schema (`fact_events` plus date, actor, geography and event-type dimensions) with 20 dbt tests, plus a source freshness check. The same models run on DuckDB, BigQuery, Athena and Databricks SQL.
 - **Orchestration (Airflow):** a 15-minute incremental DAG, a backfill DAG and a weekly Iceberg maintenance DAG.
 
 ![Architecture: bronze, silver, gold, orchestrated by Airflow](docs/images/architecture.png)
@@ -48,7 +48,7 @@ The data comes from `scripts/export_powerbi_data.py`, which writes the gold tabl
 
 To check it, I refreshed the model in Power BI Desktop and queried it through its local Analysis Services port. Every measure matched the same query in DuckDB: 10,562 events, 2,885 conflict events, 54,391 mentions and an average tone of -2.25. `tests/test_powerbi_project.py` fails CI if a visual uses a field the model doesn't have, if a model column is missing from its Parquet file, or if the data source points at a local disk.
 
-Quad class labels come from the QuadClass field on each GDELT event. The `cameo_event_root` seed disagrees with that field for event roots 05, 09, 15 and 16, so the report doesn't use the seed's labels.
+Quad class labels come from the QuadClass field on each GDELT event. The `cameo_event_root` seed used to disagree with that field for event roots 05, 09, 15 and 16. The seed is now fixed, the gold layer takes the label from the event itself, and a dbt test fails if the two ever disagree.
 
 To open it, load `powerbi/GDELT.pbip` in Power BI Desktop and click Refresh.
 

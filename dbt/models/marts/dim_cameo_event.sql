@@ -1,5 +1,7 @@
--- CAMEO event-type dimension: one row per distinct event code, enriched with the
--- human-readable root category and quad-class label from the cameo_event_root seed.
+-- CAMEO event-type dimension: one row per distinct event code, with the root
+-- category from the cameo_event_root seed. The quad-class label comes from the
+-- QuadClass field on the event itself, so a wrong row in the seed can't relabel
+-- events. tests/assert_quad_class_matches_seed.sql checks that the two agree.
 
 with events as (
     select distinct
@@ -18,7 +20,12 @@ select
     e.event_root_code,
     r.root_description,
     e.quad_class,
-    r.quad_class_name
+    case e.quad_class
+        when 1 then 'Verbal Cooperation'
+        when 2 then 'Material Cooperation'
+        when 3 then 'Verbal Conflict'
+        when 4 then 'Material Conflict'
+    end as quad_class_name
 from events e
 left join {{ ref('cameo_event_root') }} r
     -- normalise width so "1" and "01" both match the seed's "01".."20"
