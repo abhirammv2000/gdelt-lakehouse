@@ -15,7 +15,9 @@ batches loaded. Spark time is dominated by JVM startup at this size; the job is 
 for the shape of the work, not this volume (see [docs/BENCHMARK.md](docs/BENCHMARK.md)).
 
 **Data quality**: 10,163 of 10,163 rows matched the 61-field contract (0 quarantined),
-and all 9 silver expectations plus all 19 dbt tests passed (`PASS=28 ERROR=0`).
+and all 9 silver expectations passed. `dbt build` passed all 28 of its nodes
+(`PASS=28 ERROR=0`): 7 models, 1 snapshot, 1 seed and 19 tests. A 20th test, which
+checks the quad-class labels, was added later (see the first query below).
 
 Row-level tests only see rows that actually landed, so they cannot catch the failure
 that matters most on a schedule: nothing landing at all. `dbt source freshness` closes
@@ -45,14 +47,22 @@ group by 1 order by events desc;
 
 | quad_class_name | events | % | avg_goldstein |
 |---|---|---|---|
-| Verbal Cooperation | 5,381 | 52.9 | 2.01 |
-| Material Cooperation | 1,741 | 17.1 | 5.48 |
-| Verbal Conflict | 1,609 | 15.8 | -3.39 |
-| Material Conflict | 1,432 | 14.1 | -8.34 |
+| Verbal Cooperation | 6,449 | 61.1 | 2.28 |
+| Material Conflict | 1,607 | 15.2 | -8.10 |
+| Verbal Conflict | 1,278 | 12.1 | -3.48 |
+| Material Cooperation | 1,228 | 11.6 | 4.83 |
 
-The Goldstein scale runs +5.48 for material cooperation down to -8.34 for material
-conflict, which is what CAMEO defines it to do. That the dimension join reproduces it
-is a useful check that the keys are right.
+These numbers are from a later local build of 10,562 events (the one the Power BI
+sample data comes from), not the 10,163-event run above.
+
+An earlier version of this table was wrong. `quad_class_name` came from the
+`cameo_event_root` seed, which put event roots 05, 09, 15 and 16 in the wrong class,
+so about 1,250 of 10,562 events were labelled with the wrong class. The Goldstein
+averages still ran from positive for cooperation to negative for conflict, so the
+table looked right, and that sanity check is what hid the bug. The label now comes
+from the QuadClass field on each event, the seed rows are corrected, and
+`dbt/tests/assert_quad_class_matches_seed.sql` fails if the seed and the events ever
+disagree again. Run against the old seed, that test returns the four bad roots.
 
 ```sql
 -- 2. Where events happen, and how negative the coverage is
@@ -98,6 +108,7 @@ database, and a least-privilege IAM role first.
 All five gold tables register in Glue as `table_type=ICEBERG` backed by S3, and the
 quad-class query reproduces the same Goldstein polarity as the local run (+5.79 for
 material cooperation, -7.85 for material conflict) on independently ingested data.
+These two numbers were computed before the quad-class label fix described above.
 
 ## The same pipeline on Azure
 
@@ -118,8 +129,8 @@ idempotent on Delta exactly as it is on Iceberg.
 
 Gold is the same five-table star schema: 106,909 facts, 1,879 actors, 6,517
 geographies, 207 event types. The quad-class query again reproduces the Goldstein
-polarity (+5.52 material cooperation, -7.94 material conflict), which is the check
-that the dimension keys are right on a third independent load.
+polarity (+5.52 material cooperation, -7.94 material conflict) on a third independent
+load. These numbers were also computed before the label fix.
 
 **What Azure needed that AWS did not.** Unity Catalog reaches external storage
 through a Databricks *access connector*, a managed identity separate from the
